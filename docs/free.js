@@ -130,5 +130,8 @@ const FS=E('section','band white'),FO=E('section','band');FS.id='ff';FO.id='ff-o
 function faceR(){const n=Object.keys(S.face).length,clr=E('button','btn','Clear answers');clr.type='button';clr.onclick=()=>{S.face={};save();faceQ();faceR();FS.scrollIntoView()};
   fill('ff-out',E('h2','','What tradition says'),...(n?[E('div','cards',...cards(FQ,S.face)),E('p','small','This is folklore for reflection. A face does not show anyone’s character or future. Never use it to judge a bride, groom, worker or tenant.'),clr]:[E('p','','Your reading appears here as soon as you tap the first drawing.')]))}
 const faceQ=()=>fill('ff',E('h2','','Tap the drawing closest to your own face'),E('p','','Skip any you are not sure about. For adults, about your own face only.'),...quiz(FQ,()=>S.face,face,faceR));
-seen=side();palmQ();palmR();faceQ();faceR();
+seen=side();// ---- optional photo reading by AI, on the Claude page
+const ai=t=>{const l=E('a','btn main',t);l.href='https://claude.ai/artifact/MSMMr9zaYDw39hA1drtWwp#'+(t.includes('face')?'face':'palm');l.target='_blank';l.rel='noopener';l.style.cssText='display:inline-block;text-decoration:none;color:#fff';return E('section','band aibox',E('h2','','Want AI to read your photo?'),E('p','','This opens our page on Claude, a separate AI service. You may need a free Claude account. There, your photo is sent to Claude for the reading.'),l)};
+ROUT.after(ai('Read my palm photo with AI'));FO.after(ai('Read my face photo with AI'));
+palmQ();palmR();faceQ();faceR();
 }
