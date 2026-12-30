@@ -10,7 +10,7 @@ A plain website. No API key, no database, no running cost apart from your hostin
 3. Upload everything **inside** the `public` folder into that folder, including the hidden `.htaccess` file.
 4. Open https://astro.trivionapps.com
 
-It also works on GitHub Pages, Netlify and Cloudflare Pages. Use `public` as the site folder.
+It also works on Netlify and Cloudflare Pages: connect this repository, leave the build command empty, and set the publish folder to `public`.
 
 ## Before you share it
 
