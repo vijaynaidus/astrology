@@ -69,13 +69,14 @@
     if (t === 'chart' && $('kundli')?.querySelector('svg')) menu.append(item('🖼️', 'Save chart picture', 'The kundli as an image', chartImage));
     if (t === 'today') menu.append(item('💬', 'Share today’s panchang', 'Tithi, nakshatra and Rahu Kaal as text', sharePanchang));
     if (p && PERSONAL.includes(t) || p && t === 'match') menu.append(item('🔗', 'Share a link to this chart', 'Opens the same chart for family or your astrologer', shareLink));
+    for (const f of (window.AstroShare?.menuExtra || [])) { try { const it = f(t, p); if (it) menu.append(item(...it)); } catch { /* optional */ } }
   }
   function open() { buildMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); menu.querySelector('button')?.focus(); }
   function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
   btn.onclick = () => (menu.hidden ? open() : close());
   document.addEventListener('click', (e) => { if (!box.contains(e.target)) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { close(); btn.focus(); } });
-  const sync = () => { box.hidden = !TITLES[tab()] ; close(); };
+  const sync = () => { box.hidden = !TITLES[tab()]; close(); };
   addEventListener('hashchange', sync); sync();
 
   /* ---------- heading used by print and PDF ---------- */
@@ -136,58 +137,111 @@
     return out;
   }
   let busy = false;
+  /* A PDF engine shared with premium.js.
+   * opts: { title, who, cover (element or null), sections: [{ heading, blocks: async () => [elements] }],
+   *         scale, quality, onProgress(done, total) } -> Blob */
+  async function buildPdf(opts) {
+    await loadLibs();
+    await (document.fonts?.ready || Promise.resolve());
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+    const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+    const M = 32, TOP = 64, BOTTOM = 40, CW = W - 2 * M, CH = H - TOP - BOTTOM;
+    const made = subject().made;
+    const scale = opts.scale || 1.5, quality = opts.quality || 0.82;
+    let page = 1, y = TOP, current = opts.title;
+    const decorate = () => {
+      pdf.setFillColor(156, 18, 51); pdf.rect(0, 0, W, 6, 'F');
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.setTextColor(36, 27, 20);
+      pdf.text(ascii(`Jyotish and palm reader - ${current}`), M, 30);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(107, 95, 85);
+      if (opts.who) pdf.text(ascii(opts.who), M, 45, { maxWidth: CW });
+      pdf.setDrawColor(181, 134, 47); pdf.setLineWidth(1); pdf.line(M, 52, W - M, 52);
+      pdf.setFontSize(8.5);
+      pdf.text(`astro.trivionapps.com - made ${made} - Traditional belief, not proven fact.`, M, H - 18);
+      pdf.text(`Page ${page}`, W - M, H - 18, { align: 'right' });
+    };
+    const newPage = () => { pdf.addPage(); page++; decorate(); y = TOP; };
+    const place = async (el) => {
+      const canvas = await window.html2canvas(el, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, ignoreElements: (n) => n.tagName === 'BUTTON' || n.id === 'shx' || n.id === 'apx' || n.classList?.contains('pick') || n.classList?.contains('ap-skip'), windowWidth: Math.max(document.documentElement.clientWidth, 900) });
+      if (!canvas.width || !canvas.height) return;
+      const k = CW / canvas.width;
+      let sy = 0;
+      while (sy < canvas.height) {
+        let room = TOP + CH - y;
+        if (room < 60 && y > TOP) { newPage(); room = CH; }
+        const sliceH = Math.min(canvas.height - sy, Math.floor(room / k));
+        const part = document.createElement('canvas'); part.width = canvas.width; part.height = sliceH;
+        part.getContext('2d').drawImage(canvas, 0, sy, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+        pdf.addImage(part.toDataURL('image/jpeg', quality), 'JPEG', M, y, CW, sliceH * k, undefined, 'FAST');
+        y += sliceH * k + 8; sy += sliceH;
+        if (sy < canvas.height) newPage();
+      }
+    };
+    const toc = [];
+    let contentsPage = 0;
+    if (opts.cover) {
+      // Cover page: full-page picture of the cover element, then a contents page filled in at the end.
+      const c = await window.html2canvas(opts.cover, { scale: 2, backgroundColor: '#ffffff', logging: false });
+      const k = Math.min(W / c.width, H / c.height);
+      pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', (W - c.width * k) / 2, 0, c.width * k, c.height * k);
+      if (opts.sections.length > 1) { pdf.addPage(); page++; contentsPage = page; }
+      pdf.addPage(); page++;
+    }
+    decorate();
+    const total = opts.sections.length;
+    for (let i = 0; i < total; i++) {
+      const sec = opts.sections[i];
+      opts.onProgress?.(i, total, sec.heading);
+      if (i > 0 || opts.cover) { if (y > TOP) newPage(); }
+      current = sec.heading || opts.title;
+      if (opts.cover) { pdf.setPage(page); decorateTitle(); }
+      toc.push([sec.heading, page]);
+      for (const el of await sec.blocks()) await place(el);
+    }
+    function decorateTitle() {
+      // repaint the running title of the page we just opened with the new section name
+      pdf.setFillColor(255, 255, 255); pdf.rect(0, 14, W, 22, 'F');
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.setTextColor(36, 27, 20);
+      pdf.text(ascii(`Jyotish and palm reader - ${current}`), M, 30);
+    }
+    if (contentsPage) {
+      pdf.setPage(contentsPage);
+      pdf.setFillColor(156, 18, 51); pdf.rect(0, 0, W, 6, 'F');
+      pdf.setFont('times', 'normal'); pdf.setFontSize(28); pdf.setTextColor(36, 27, 20); pdf.text('Contents', M + 10, 90);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(13);
+      toc.forEach(([h, pg], i) => {
+        const yy = 130 + i * 28;
+        pdf.setTextColor(36, 27, 20); pdf.text(ascii(h), M + 10, yy);
+        pdf.setTextColor(156, 18, 51); pdf.text(String(pg), W - M - 10, yy, { align: 'right' });
+        pdf.setDrawColor(230, 222, 210); pdf.line(M + 10, yy + 9, W - M - 10, yy + 9);
+      });
+      pdf.setFontSize(10); pdf.setTextColor(107, 95, 85);
+      pdf.text(pdf.splitTextToSize('Everything in this report follows the traditional Indian (Jyotish) method, with planet positions from real astronomy. Tradition is a belief, not proven fact: please use it for reflection and never instead of medical, legal or financial advice.', W - 2 * M - 20), M + 10, 150 + toc.length * 28);
+      pdf.setFontSize(8.5); pdf.text(`Page ${contentsPage}`, W - M, H - 18, { align: 'right' });
+    }
+    opts.onProgress?.(total, total, '');
+    return pdf.output('blob');
+  }
+  async function deliver(blob, name, share, title, text) {
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (share && canShareFiles()) {
+      try { await navigator.share({ files: [file], title, text }); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+    }
+    download(blob, name); toast(`Saved ${name}`); return 'saved';
+  }
   async function makePdf(share) {
     if (busy) return; busy = true;
     const label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Making PDF…';
     const opened = openDetails();
     box.style.visibility = 'hidden';
     try {
-      await loadLibs();
-      await (document.fonts?.ready || Promise.resolve());
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
-      const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
-      const M = 32, TOP = 64, BOTTOM = 40, CW = W - 2 * M, CH = H - TOP - BOTTOM;
       const s = subject();
-      let page = 1, y = TOP;
-      const decorate = () => {
-        pdf.setFillColor(156, 18, 51); pdf.rect(0, 0, W, 6, 'F');
-        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.setTextColor(36, 27, 20);
-        pdf.text(`Jyotish and palm reader · ${s.title}`, M, 30);
-        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(107, 95, 85);
-        if (s.who) pdf.text(ascii(s.who), M, 45, { maxWidth: CW });
-        pdf.setDrawColor(181, 134, 47); pdf.setLineWidth(1); pdf.line(M, 52, W - M, 52);
-        pdf.setFontSize(8.5);
-        pdf.text(`astro.trivionapps.com · made ${s.made} · Traditional belief, not proven fact.`, M, H - 18);
-        pdf.text(`Page ${page}`, W - M, H - 18, { align: 'right' });
-      };
-      decorate();
-      const scale = 1.5;
-      for (const el of blocks()) {
-        const canvas = await window.html2canvas(el, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, ignoreElements: (n) => n.tagName === 'BUTTON' || n.id === 'shx' || n.classList?.contains('pick'), windowWidth: Math.max(document.documentElement.clientWidth, 900) });
-        if (!canvas.width || !canvas.height) continue;
-        const k = CW / canvas.width;            // points per canvas pixel
-        let sy = 0;
-        while (sy < canvas.height) {
-          let room = TOP + CH - y;
-          if (room < 60 && y > TOP) { pdf.addPage(); page++; decorate(); y = TOP; room = CH; }
-          const sliceH = Math.min(canvas.height - sy, Math.floor(room / k));
-          const part = document.createElement('canvas'); part.width = canvas.width; part.height = sliceH;
-          part.getContext('2d').drawImage(canvas, 0, sy, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
-          pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, CW, sliceH * k, undefined, 'FAST');
-          y += sliceH * k + 8; sy += sliceH;
-          if (sy < canvas.height) { pdf.addPage(); page++; decorate(); y = TOP; }
-        }
-      }
+      const blob = await buildPdf({ title: s.title, who: s.who, sections: [{ heading: s.title, blocks: async () => blocks() }] });
       const p = prof();
       const name = `${slug(p && (PERSONAL.includes(tab()) || tab() === 'match') ? p.name : 'jyotish')}-${slug(s.title)}.pdf`.toLowerCase();
-      const blob = pdf.output('blob');
-      const file = new File([blob], name, { type: 'application/pdf' });
-      if (share && canShareFiles()) {
-        try { await navigator.share({ files: [file], title: `${s.title} · Jyotish and palm reader`, text: `${s.title}${s.who ? ` for ${s.who.split(' · ')[0]}` : ''}. Made free at ${SITE}` }); return; }
-        catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      download(blob, name); toast(`Saved ${name}`);
+      await deliver(blob, name, share, `${s.title} · Jyotish and palm reader`, `${s.title}${s.who ? ` for ${s.who.split(' · ')[0]}` : ''}. Made free at ${SITE}`);
     } catch (e) {
       toast(`${e.message || 'The PDF could not be made.'} You can use Print instead.`, 5000);
     } finally {
@@ -277,4 +331,5 @@
     } catch { toast('That chart link is not valid.'); }
     history.replaceState(null, '', location.pathname + location.hash);
   })();
+  window.AstroShare = { buildPdf, deliver, blocks, openDetails, toast, slug, canShareFiles, menuExtra: [] };
 })();
