@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Jyotish and palm reader</title>
 <meta name="description" content="Indian astrology in simple words: birth chart, past and future, remedies, matching, panchang, palm reading and more. Traditional belief, not proven fact.">
 <link rel="canonical" href="https://astro.trivionapps.com/">
@@ -72,7 +73,7 @@ tr:last-child td,.tm>:nth-child(1),.tm>:nth-child(2){border:0}.facts b,.big{colo
 <noscript>This page needs JavaScript.</noscript>
 <main>
 <div data-tab="today">
-<section id="today-hero"><img src="img/hero.webp" alt="A brass zodiac plate with nine gemstones, oil lamps and marigolds on white marble" width="1840" height="960"><div class="over"><h1>Jyotish and palm reader</h1><p>Charts drawn from the real sky, read the traditional Indian way. No birth details? You can still begin.</p><div class="pair"><a class="btn main" href="#chart" style="display:inline-block;text-decoration:none">Make a birth chart</a><a class="btn" href="#unknown" style="display:inline-block;text-decoration:none;color:inherit">No birth details</a></div></div></section>
+<section id="today-hero"><img src="img/hero.webp" alt="A brass zodiac plate with nine gemstones, oil lamps and marigolds on white marble" width="1840" height="960"><div class="over"><h1>Jyotish and palm reader</h1><p>Charts drawn from the real sky, read the traditional Indian way. No birth details? You can still begin.</p><div class="pair"><a class="btn main" href="#chart" style="display:inline-block;text-decoration:none">Make a birth chart</a><a class="btn" href="#unknown" style="display:inline-block;text-decoration:none;color:inherit">No birth details</a></div><p class="hero-note">Planet positions come from real astronomy. Readings follow tradition: for reflection, not proven fact or advice. Your details stay on this device.</p></div></section>
 <section class="band hero"><div id="wheel"></div><div><h2>The sky right now</h2><p id="skyline"></p><label class="fld" for="scrub">Move the sky, up to 60 days either way</label><input id="scrub" type="range" min="-60" max="60" step="0.25" value="0"><p><button class="btn" id="now">Back to now</button></p><p>Each stone is the traditional gem of its planet: ruby for the Sun, pearl for the Moon, coral for Mars, emerald for Mercury, yellow sapphire for Jupiter, diamond for Venus, blue sapphire for Saturn, hessonite for Rahu and cat’s eye for Ketu.</p><p class="small">Positions come from real astronomy. Meanings come from tradition, which tests have not shown to predict lives.</p></div></section>
 <section class="band white"><h2>Panchang</h2><div class="pair" style="margin-bottom:22px"><label class="fld">Date<input type="date" id="pdate"></label><div class="fld" style="flex:1 1 220px;max-width:340px"><label for="pplace">Place</label><input id="pplace" autocomplete="off"></div></div><div id="limbs"></div></section>
 <section class="band"><div class="two"><div><h2>Good and careful hours</h2><div id="hours" class="tm"></div></div><div><h2>Calendar</h2><div id="cal" class="tm"></div></div></div></section>
@@ -238,6 +239,47 @@ dl{margin:0}dl div{padding:9px 0;border-top:1px solid var(--rule)}dt{font-weight
 @media(max-width:760px){.hands{grid-template-columns:minmax(0,1fr)}}
 
 </style>
+<style id="theme2">
+/* Polish: hero note, smoother nav, motion safety */
+.hero-note{font-size:14px;line-height:1.5;color:var(--muted,#6b5f55);margin:16px 0 0;max-width:52ch}
+nav{scrollbar-width:thin;scroll-behavior:smooth}
+nav a,nav button{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Dark mode follows the device setting. html.force-light keeps PDFs and pictures light. */
+@media (prefers-color-scheme:dark){
+html:not(.force-light){color-scheme:dark;--bg:#15110d;--paper:#1f1914;--ink:#efe6da;--red:#c8304f;--lotus:#f08aa0;--skin:#2a2018;--line:#d8a87a;--rule:#efe6da2e;--cream:#3a2d1a;--maroon:#efe6da;--mar:#1a1511;--brass:#e0b867;--muted:#b9ad9f}
+html:not(.force-light) body{background:var(--bg);color:var(--ink)}
+html:not(.force-light) #bar,html:not(.force-light) .menub,html:not(.force-light) #menup,html:not(.force-light) nav,html:not(.force-light) .sug,
+html:not(.force-light) .dosh,html:not(.force-light) .chips div,html:not(.force-light) [data-tab]>section:nth-of-type(odd),html:not(.force-light) #result>section:nth-of-type(even),
+html:not(.force-light) .card,html:not(.force-light) .facts>div,html:not(.force-light) section>table,html:not(.force-light) section>.scroll,html:not(.force-light) #mout>table,html:not(.force-light) #uout>table,
+html:not(.force-light) .btn,html:not(.force-light) #limbs>div,html:not(.force-light) #limbs>div:nth-child(n),html:not(.force-light) #today-hero,html:not(.force-light) #ban,
+html:not(.force-light) .cambox,html:not(.force-light) .chap,html:not(.force-light) .per,html:not(.force-light) #h-when .row,html:not(.force-light) #year12,html:not(.force-light) #dlist .q,html:not(.force-light) #dt-out table,
+html:not(.force-light) .fopt{background:var(--paper)!important;color:var(--ink)}
+html:not(.force-light) .btn{border-color:var(--ink)}
+html:not(.force-light) .btn.main{background:var(--red)!important;border-color:var(--red);color:#fff}
+html:not(.force-light) .probs .btn[aria-pressed=true],html:not(.force-light) .rate .btn[aria-pressed=true],html:not(.force-light) #pf .pair .btn[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+html:not(.force-light) .fopt{border-color:#5a4d40}
+html:not(.force-light) .fopt[aria-pressed=true]{background:#3a1a22!important}
+html:not(.force-light) .note,html:not(.force-light) .golden,html:not(.force-light) .verdict.m,html:not(.force-light) .rx.n{background:#2b2214!important;border-color:#7a6030}
+html:not(.force-light) .golden>span{color:var(--brass)}
+html:not(.force-light) .fg,html:not(.force-light) .gb .g,html:not(.force-light) .turns>div,html:not(.force-light) #turn>div,html:not(.force-light) #nturn>div,html:not(.force-light) .gline,html:not(.force-light) .verdict.g,html:not(.force-light) #h-when .g,html:not(.force-light) .rx,html:not(.force-light) .chip.g{background:#15301d!important;border-color:#3f7a50;color:#cdeed5}
+html:not(.force-light) .fr,html:not(.force-light) .gb .r,html:not(.force-light) .turns>.tr,html:not(.force-light) #turn>.tr,html:not(.force-light) #nturn>.tr,html:not(.force-light) .rline,html:not(.force-light) .verdict.r,html:not(.force-light) #h-when .r,html:not(.force-light) .rx.r,html:not(.force-light) .chip.r{background:#3a1717!important;border-color:#8a4545;color:#f6d0d0}
+html:not(.force-light) .gb .g h3,html:not(.force-light) .gb .g b,html:not(.force-light) .gline b,html:not(.force-light) .camlight.ok{color:#8fe0a5}
+html:not(.force-light) .gb .r h3,html:not(.force-light) .gb .r b,html:not(.force-light) .rline b,html:not(.force-light) .camlight.no{color:#ff9d9d}
+html:not(.force-light) .chip{background:#2e2721;color:#e2d8cc}
+html:not(.force-light) .gb li{border-top-color:#ffffff1f}
+html:not(.force-light) #week div{background:#3a2620}html:not(.force-light) #week .d1{background:#3a3018}html:not(.force-light) #week .d2{background:#1e3322}
+html:not(.force-light) #limbs>div{color:var(--ink)}
+html:not(.force-light) .kun{background:#faf4e6}
+html:not(.force-light) .kun text{fill:#241b14}
+html:not(.force-light) img{opacity:.92}
+html:not(.force-light) #ap-strip{background:#2b2214;border-color:#7a6030;color:var(--ink)}html:not(.force-light) #ap-strip span{color:var(--muted)}
+html:not(.force-light) #shx-menu{background:var(--paper);border-color:var(--rule)}
+html:not(.force-light) #shx-menu button{color:var(--ink)}
+html:not(.force-light) #shx-menu button:hover,html:not(.force-light) #shx-menu button:focus-visible{background:#2e2721}
+}
+</style>
+
 <section class="band top"><div><h2>Start with this hand</h2><p id="which" aria-live="polite"></p><div id="art"></div></div>
 <form id="form">
 <div class="f">

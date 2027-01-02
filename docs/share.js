@@ -140,7 +140,13 @@
   /* A PDF engine shared with premium.js.
    * opts: { title, who, cover (element or null), sections: [{ heading, blocks: async () => [elements] }],
    *         scale, quality, onProgress(done, total) } -> Blob */
+  // PDFs and pictures are always made in the light theme, even when the device uses dark mode.
   async function buildPdf(opts) {
+    const root = document.documentElement, had = root.classList.contains('force-light');
+    root.classList.add('force-light');
+    try { return await buildPdfLight(opts); } finally { if (!had) root.classList.remove('force-light'); }
+  }
+  async function buildPdfLight(opts) {
     await loadLibs();
     await (document.fonts?.ready || Promise.resolve());
     const { jsPDF } = window.jspdf;
@@ -320,7 +326,8 @@
       const v = JSON.parse(unb64u(q)); if (!Array.isArray(v) || v.length !== FIELDS.length) throw 0;
       const p = Object.fromEntries(FIELDS.map((k, i) => [k, v[i]]));
       const num = (x, lo, hi) => typeof x === 'number' && x >= lo && x <= hi;
-      if (!num(p.y, 1800, 2100) || !num(p.m, 1, 12) || !num(p.d, 1, 31) || !num(p.h, 0, 23) || !num(p.mi, 0, 59) || !num(p.lat, -90, 90) || !num(p.lon, -180, 180) || typeof p.tz !== 'string') throw 0;
+      if (!num(p.y, 1800, 2100) || !num(p.m, 1, 12) || !num(p.d, 1, 31) || !num(p.h, 0, 23) || !num(p.mi, 0, 59) || !num(p.lat, -90, 90) || !num(p.lon, -180, 180) || typeof p.tz !== 'string' || p.tz.length > 64) throw 0;
+      try { new Intl.DateTimeFormat('en', { timeZone: p.tz }); } catch { throw 0; } // a bad time zone would break the page for this chart
       p.name = String(p.name || 'Shared chart').replace(/[<>]/g, '').slice(0, 60); p.place = String(p.place || '').replace(/[<>]/g, '').slice(0, 120);
       p.sex = ['man', 'woman', 'any'].includes(p.sex) ? p.sex : 'any'; p.unk = !!p.unk;
       const S = A.S;
